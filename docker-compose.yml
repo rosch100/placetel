@@ -1,0 +1,14 @@
+services:
+  spamfilter:
+    build: .
+    container_name: placetel-spamfilter
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "${PORT:-3000}:3000"
+    volumes:
+      - spamfilter_data:/data
+
+volumes:
+  spamfilter_data:
