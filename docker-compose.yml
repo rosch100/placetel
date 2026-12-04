@@ -1,0 +1,33 @@
+services:
+  spamfilter:
+    build: .
+    container_name: placetel-fritz-spamfilter
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      SQLITE_PATH: /data/spamfilter.sqlite
+      VOICEMAIL_STORAGE_DIR: /data/voicemails
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - spamfilter_data:/data
+    # Ermöglicht Zugriff auf fritz.box / LAN-IP der FRITZ!Box ohne offene Ports am Router
+    extra_hosts:
+      - "fritz.box:${FRITZ_LAN_IP:-192.168.178.1}"
+
+  # Optionaler ausgehender Cloudflare Tunnel für HTTPS-Erreichbarkeit von Slack-Buttons,
+  # E-Mail-1-Klick-Links (/actions/:token) und Audio-Downloads (/voicemails/:token)
+  # ohne Port-Forwarding an der FRITZ!Box. Aktivieren mit: docker compose --profile tunnel up -d
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: placetel-fritz-tunnel
+    profiles:
+      - tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN}
+    depends_on:
+      - spamfilter
+
+volumes:
+  spamfilter_data:
